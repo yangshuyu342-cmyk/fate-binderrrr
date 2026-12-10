@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>命運共同體 Fate Binder — 像素專注室</title>
+  <style>
+    :root {
+      --partner-accent: #4a90e2;
+      --user-accent: #2ecc71;
+      --danger: #ff5e5e;
+      --text-dark: #2c3e50;
+      --text-muted: #607d8b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    html, body { background: #f6f7f9; color: var(--text-dark); min-height: 100dvh; width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+    body { display: flex; justify-content: center; align-items: center; padding: 12px; }
+    #setup-screen { background: #fff; padding: 20px 16px 24px; border-radius: 22px; box-shadow: 0 16px 40px rgba(0,0,0,0.06); width: 100%; max-width: 560px; margin: 6px auto; text-align: center; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .id-pill { background: #eef6fc; color: #1d4ed8; border: 1px solid #bfdbfe; font-weight: 800; font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+    .badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .coin-badge { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; font-weight: 800; font-size: 12px; padding: 5px 9px; border-radius: 999px; }
+    .streak-badge { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; font-weight: 700; font-size: 12px; padding: 5px 9px; border-radius: 999px; }
+    .status-bar { font-size: 11.5px; font-weight: 700; padding: 7px 10px; border-radius: 10px; margin-bottom: 10px; background: #f1f5f9; color: #475569; text-align: left; word-break: break-word; }
+    .status-bar.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .status-bar.err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    h1 { font-size: 20px; margin-bottom: 4px; color: #1a252f; }
+    .subtitle { font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45; }
+    .mode-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 14px; margin-bottom: 12px; }
+    .mode-btn { padding: 9px 8px; border-radius: 10px; border: none; background: transparent; font-size: 13px; font-weight: 800; color: #475569; cursor: pointer; }
+    .mode-btn.active { background: #fff; color: #1e293b; box-shadow: 0 2px 8px rgba(15,23,42,0.08); }
+    .info-card { background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; text-align: left; font-size: 12px; color: #0c4a6e; line-height: 1.45; }
+    .social-card { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 11px; margin-bottom: 12px; text-align: left; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .room-badge { background: #dcfce7; color: #15803d; border: 1px solid #86efac; font-weight: 800; font-size: 12px; padding: 4px 9px; border-radius: 8px; }
+    .mini-btn { padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .mini-btn.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .mini-btn.green { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .inline-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .inline-input { flex: 1; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; background: #fff; outline: none; }
+    .feedback-box { display: none; font-size: 12px; font-weight: 700; padding: 7px 10px; border-radius: 10px; margin-bottom: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; word-break: break-word; }
+    .alert-box { display: none; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 12px; color: #1e3a8a; }
+    .invite-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px dashed #bfdbfe; flex-wrap: wrap; }
+    .invite-row:first-of-type { border-top: none; }
+    .friend-list { display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; }
+    .friend-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 9px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .pixel-card { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 11px; margin-bottom: 12px; }
+    .pixel-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .canvas-box { width: 78px; height: 94px; background: #eef6fc; border: 2px solid #cbd5e1; border-radius: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .base-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-bottom: 7px; max-height: 96px; overflow-y: auto; }
+    @media (min-width: 560px) { .base-grid { grid-template-columns: repeat(4, 1fr); max-height: none; } }
+    .base-btn { padding: 5px 6px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #fff; font-size: 11px; font-weight: 700; cursor: pointer; text-align: left; }
+    .base-btn.active { border-color: var(--partner-accent); background: #e0f2fe; color: #0369a1; }
+    .shop-btn { width: 100%; padding: 8px; border-radius: 10px; border: none; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1e293b; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .eq-text { font-size: 11px; color: #475569; text-align: left; background: #fff; padding: 6px 9px; border-radius: 9px; border: 1px solid #e2e8f0; }
+    .input-group { text-align: left; margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .task-input { width: 100%; padding: 11px 12px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 15px; outline: none; }
+    .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .time-btn { padding: 9px 5px; border: 2px solid #e2e8f0; background: #fff; border-radius: 11px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .time-btn.active { border-color: var(--user-accent); background: #effaf3; color: #1e8449; }
+    .start-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, #ff7e5f, #feb47b); color: #fff; border: none; border-radius: 13px; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(255,126,95,0.28); }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.98); z-index: 60; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 18px; overflow-y: auto; }
+    .spinner { width: 44px; height: 44px; border: 4px solid #e2e8f0; border-top-color: var(--partner-accent); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 14px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .lobby-card { background: #fff; border: 2px solid #e2e8f0; border-radius: 20px; padding: 18px 16px; max-width: 420px; width: 100%; }
+    .big-code { font-family: monospace; font-size: 26px; font-weight: 900; letter-spacing: 3px; color: #1d4ed8; background: #eff6ff; border: 2px dashed #93c5fd; border-radius: 12px; padding: 9px; margin: 8px 0 12px; }
+    .lobby-list { text-align: left; background: #f8fafc; border-radius: 12px; padding: 8px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; max-height: 160px; overflow-y: auto; }
+    .lobby-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; background: #fff; padding: 6px 8px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .sec-btn { margin-top: 8px; width: 100%; max-width: 340px; padding: 9px 12px; border-radius: 11px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    #shop-modal, #result-modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 220; justify-content: center; align-items: center; padding: 12px; }
+    .shop-card { background: #fff; border-radius: 20px; width: 100%; max-width: 520px; max-height: 90dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .shop-head { padding: 13px 15px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .shop-tabs { display: flex; gap: 5px; padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid #f1f5f9; }
+    .cat-tab { padding: 5px 10px; border-radius: 999px; border: 1.5px solid #e2e8f0; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .cat-tab.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .shop-grid { padding: 10px 12px 16px; overflow-y: auto; display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 480px) { .shop-grid { grid-template-columns: repeat(2, 1fr); } }
+    .item-card { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; }
+    .item-card.equipped { border-color: var(--user-accent); background: #f0fdf4; }
+    .item-btn { width: 100%; padding: 7px; border-radius: 9px; border: none; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    #focus-screen { display: none; width: 100%; max-width: 1000px; min-height: 92dvh; grid-template-columns: 1fr; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 46px rgba(0,0,0,0.08); position: relative; }
+    @media (min-width: 769px) { #focus-screen { grid-template-columns: 1fr 1fr; } }
+    .partner-panel { background: linear-gradient(160deg, #d4e7f7 0%, #ebf4fc 100%); display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 18px 14px; gap: 10px; }
+    .user-panel { background: linear-gradient(160deg, #d7f0e0 0%, #eef9f2 100%); display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 18px 14px 22px; gap: 10px; }
+    .user-panel.warn { background: linear-gradient(160deg, #ffd6d6 0%, #ffecec 100%); }
+    .tag { background: rgba(255,255,255,0.9); padding: 5px 11px; border-radius: 16px; font-size: 12px; font-weight: 700; }
+    .members-grid { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 220px; overflow-y: auto; }
+    .m-card { background: rgba(255,255,255,0.9); border: 1.5px solid #bae6fd; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+    .timer-text { font-family: monospace; font-size: 34px; font-weight: 800; background: rgba(255,255,255,0.92); padding: 12px 20px; border-radius: 18px; border: 3px solid #ff6b6b; }
+    .pill-info { font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 10px; background: rgba(255,255,255,0.86); text-align: center; }
+    .pill-info.bad { background: #fee2e2; color: #b91c1c; }
+    .cam-circle { width: 82px; height: 82px; border-radius: 50%; overflow: hidden; border: 3px solid var(--user-accent); background: #1e272e; }
+    .cam-circle.danger { border-color: var(--danger); }
+    #webcam-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .ctrl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; max-width: 420px; }
+    .ctrl-btn { background: rgba(255,255,255,0.92); border: 1px solid #cbd5e1; padding: 9px 5px; border-radius: 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .cheer-bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .cheer-btn { background: rgba(255,255,255,0.92); border: 1px solid #fff; padding: 7px 11px; border-radius: 18px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    #warn-banner, #notice-banner { display: none; position: fixed; left: 50%; transform: translateX(-50%); padding: 9px 14px; border-radius: 16px; font-weight: 700; font-size: 12px; width: calc(100% - 24px); max-width: 440px; text-align: center; z-index: 120; }
+    #warn-banner { top: 12px; background: var(--danger); color: #fff; }
+    #notice-banner { top: 60px; background: #1e293b; color: #fff; }
+    .modal-card { background: #fff; padding: 22px 18px; border-radius: 20px; max-width: 390px; width: 100%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="setup-screen">
+    <div class="top-bar">
+      <button type="button" class="id-pill" id="btn-copy-id">🆔 <span id="my-id-text">FB-0000</span>（複製）</button>
+      <div class="badge-row">
+        <span class="coin-badge" id="home-coin">🪙 45 金幣</span>
+        <span class="streak-badge" id="home-streak">🔥 連勝 0</span>
+      </div>
+    </div>
+    <div class="status-bar" id="db-bar">⏳ 正在連線 Firebase 資料庫...</div>
+    <h1>命運共同體像素專注室</h1>
+    <p class="subtitle">支援<strong>線上隨機配對</strong>與<strong>好友多人共讀</strong>（手機／電腦皆適用）。</p>
+
+    <div class="mode-bar">
+      <button type="button" class="mode-btn active" id="tab-random">🎲 線上隨機配對</button>
+      <button type="button" class="mode-btn" id="tab-friends">👥 好友多人共讀</button>
+    </div>
+
+    <div class="info-card" id="random-panel">
+      <strong>🎲 線上隨機配對：</strong>請跟朋友選擇<strong>相同時長</strong>並同時按開始排隊，系統會自動配對進同一個專注室。
+    </div>
+
+    <div class="social-card" id="friends-panel" style="display:none;">
+      <div class="row-between">
+        <span style="font-size:13px; font-weight:800;">👥 好友與房間代碼</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="room-badge" id="room-badge">尚未開房</span>
+          <button type="button" class="mini-btn primary" id="btn-create-room">➕ 開新房間</button>
+        </div>
+      </div>
+      <div class="feedback-box" id="social-msg"></div>
+      <div class="inline-row">
+        <input type="text" id="join-code-input" class="inline-input" placeholder="輸入 6 碼房間代碼加入..." maxlength="6" />
+        <button type="button" class="mini-btn green" id="btn-join-room">代碼進房</button>
+      </div>
+      <div class="inline-row">
+        <input type="text" id="add-friend-input" class="inline-input" placeholder="輸入朋友 ID 加好友（如 FB-1234）..." />
+        <button type="button" class="mini-btn" id="btn-add-friend">➕ 加好友</button>
+      </div>
+      <div class="alert-box" id="req-box"><div style="font-weight:800; margin-bottom:4px;">🤝 好友申請：</div><div id="req-list"></div></div>
+      <div class="alert-box" id="inv-box"><div style="font-weight:800; margin-bottom:4px;">📩 房間邀請：</div><div id="inv-list"></div></div>
+      <div class="friend-list" id="friend-list"></div>
+    </div>
+
+    <div class="pixel-card">
+      <div class="pixel-top">
+        <div class="canvas-box"><canvas id="setup-px" class="px" width="16" height="20" style="width:60px; height:76px;"></canvas></div>
+        <div style="flex:1; text-align:left;">
+          <div style="font-size:11.5px; font-weight:700; color:#64748b; margin-bottom:5px;">基礎像素小人（8 款）：</div>
+          <div class="base-grid" id="base-grid">
+            <button type="button" class="base-btn active" data-base="sunny">☀️ 暖陽學徒</button>
+            <button type="button" class="base-btn" data-base="night">🌙 夜貓書蟲</button>
+            <button type="button" class="base-btn" data-base="mint">🌿 薄荷探險</button>
+            <button type="button" class="base-btn" data-base="berry">🍓 莓果甜心</button>
+            <button type="button" class="base-btn" data-base="ocean">🌊 深海潛行</button>
+            <button type="button" class="base-btn" data-base="peach">🍑 蜜桃晨光</button>
+            <button type="button" class="base-btn" data-base="lavender">🪻 薰衣草夢</button>
+            <button type="button" class="base-btn" data-base="matcha">🍵 抹茶靜心</button>
+          </div>
+          <button type="button" class="shop-btn" id="btn-open-shop">🛍️ 打開像素造型商店</button>
+        </div>
+      </div>
+      <div class="eq-text" id="eq-summary">目前穿戴：預設基礎造型</div>
+    </div>
+
+    <div class="input-group">
+      <label for="task-input">你現在拖著不想做的事 / 讀書內容</label>
+      <input type="text" id="task-input" class="task-input" value="寫英文閱讀筆記" placeholder="輸入今天要完成的任務..." />
+    </div>
+
+    <div class="input-group">
+      <label>選擇專注時長</label>
+      <div class="time-grid">
+        <button type="button" class="time-btn active" data-mins="15">15 分鐘</button>
+        <button type="button" class="time-btn" data-mins="25">25 分鐘</button>
+        <button type="button" class="time-btn" data-mins="45">45 分鐘</button>
+      </div>
+    </div>
+
+    <button type="button" class="start-btn" id="btn-start">配對線上戰友並開始</button>
+  </div>
+
+  <div class="overlay" id="matching-overlay">
+    <div class="spinner"></div>
+    <h2 id="match-title" style="font-size:18px; margin-bottom:8px;">正在尋找同時在線的戰友...</h2>
+    <p id="match-sub" style="color:#64748b; font-size:13px; max-width:320px; line-height:1.5;">請確認戰友也選了相同時長並正在排隊。</p>
+    <button type="button" class="sec-btn" id="btn-solo">先用單人模擬戰友開始</button>
+    <button type="button" class="sec-btn" id="btn-cancel-match">取消配對回首頁</button>
+  </div>
+
+  <div class="overlay" id="lobby-overlay">
+    <div class="lobby-card">
+      <div style="font-size:12px; font-weight:800; color:#1d4ed8;">好友自習室 · 多人共讀</div>
+      <div class="big-code" id="lobby-code">------</div>
+      <p style="font-size:12px; color:#64748b; margin-bottom:10px;">把 6 碼房號傳給朋友輸入「代碼進房」，下方名單會即時更新。</p>
+      <div class="lobby-list" id="lobby-list"></div>
+      <button type="button" class="start-btn" id="btn-lobby-start">🚀 開始專注倒數</button>
+      <button type="button" class="sec-btn" id="btn-lobby-back">返回首頁</button>
+    </div>
+  </div>
+
+  <div id="shop-modal">
+    <div class="shop-card">
+      <div class="shop-head">
+        <strong style="font-size:16px;">🛍️ 像素造型商店</strong>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="coin-badge" id="shop-coin">🪙 45 金幣</span>
+          <button type="button" class="mini-btn" id="btn-close-shop">完成關閉</button>
+        </div>
+      </div>
+      <div style="padding:10px 14px; background:#f8fafc; display:flex; align-items:center; gap:12px; border-bottom:1px solid #e2e8f0;">
+        <div class="canvas-box" style="width:70px; height:84px;"><canvas id="shop-px" class="px" width="16" height="20" style="width:52px; height:66px;"></canvas></div>
+        <div style="text-align:left; font-size:12px; color:#475569;">購買後自動穿戴；再次點擊已穿戴單品可卸下。</div>
+      </div>
+      <div class="shop-tabs" id="shop-tabs">
+        <button type="button" class="cat-tab active" data-cat="hair">💇 髮型</button>
+        <button type="button" class="cat-tab" data-cat="top">👕 衣服</button>
+        <button type="button" class="cat-tab" data-cat="pants">👖 褲子</button>
+        <button type="button" class="cat-tab" data-cat="shoes">👟 鞋子</button>
+        <button type="button" class="cat-tab" data-cat="acc">👓 配飾</button>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+    </div>
+  </div>
+
+  <div id="warn-banner">⚠️ 偵測到離開網頁、遮擋或離開鏡頭，時間已重新計時！</div>
+  <div id="notice-banner">📢 戰友動態提示</div>
+
+  <div id="focus-screen">
+    <div class="partner-panel">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
+        <span class="tag" id="focus-room-tag">線上隨機配對</span>
+        <span class="tag" id="focus-count-tag">共讀人數：1 人</span>
+      </div>
+      <div class="members-grid" id="members-grid"></div>
+      <div id="bubble-area" style="min-height:24px; font-size:12px; font-weight:700; color:#1e293b;"></div>
+      <div class="cheer-bar">
+        <button type="button" class="cheer-btn" data-cheer="🔥 加油！">🔥 加油</button>
+        <button type="button" class="cheer-btn" data-cheer="⏳ 撐住！">⏳ 撐住</button>
+        <button type="button" class="cheer-btn" data-cheer="💪 快結束了">💪 快結束了</button>
+      </div>
+    </div>
+    <div class="user-panel" id="user-panel">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
+        <span class="tag" id="my-focus-tag" style="color:#15803d;">你（專注中）</span>
+        <span class="coin-badge" id="focus-coin">🪙 45</span>
+        <span class="streak-badge" id="focus-streak">🔥 連勝 0</span>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <div class="timer-text" id="timer-display">15:00</div>
+        <div class="canvas-box" style="width:82px; height:98px;"><canvas id="user-px" class="px" width="16" height="20" style="width:62px; height:78px;"></canvas></div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:11.5px; color:var(--text-muted);">你目前的任務</div>
+        <strong id="display-task" style="font-size:16px;">寫英文閱讀筆記</strong>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px; width:100%; align-items:center;">
+        <div class="pill-info" id="cam-pill">📷 鏡頭在位偵測：準備中...</div>
+        <div class="pill-info" id="vio-pill">✅ 違規次數：0 次</div>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:center;">
+        <div class="cam-circle" id="cam-circle"><video id="webcam-video" autoplay playsinline muted></video></div>
+        <div style="font-size:10px; color:#546e7a; margin-top:4px;">🔒 僅本地偵測，他人看不到</div>
+      </div>
+      <div class="ctrl-grid">
+        <button type="button" class="ctrl-btn" id="btn-mute">🔊 音效：開</button>
+        <button type="button" class="ctrl-btn" id="btn-sim">🧪 違規重計</button>
+        <button type="button" class="ctrl-btn" id="btn-leave">🚪 離開房間</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-modal">
+    <div class="modal-card">
+      <div id="modal-icon" style="font-size:44px; margin-bottom:8px;">🙌</div>
+      <div id="modal-title" style="font-size:20px; font-weight:800; margin-bottom:8px;">系統判定完成！</div>
+      <div id="modal-desc" style="font-size:13.5px; color:#475569; line-height:1.55; margin-bottom:16px;"></div>
+      <button type="button" class="start-btn" onclick="location.reload()">回到首頁</button>
+    </div>
+  </div>
+
+  <canvas id="vision-canvas" width="96" height="72" style="display:none;"></canvas>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, update, remove, onValue, onDisconnect, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDmQ-4Uc45Quc_PQ9Y9RSCqejlTwUjMCKs",
+      authDomain: "fate-binder-39830.firebaseapp.com",
+      databaseURL: "https://fate-binder-39830-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "fate-binder-39830",
+      storageBucket: "fate-binder-39830.firebasestorage.app",
+      messagingSenderId: "2447948552",
+      appId: "1:2447948552:web:52c7fab77140c676914abd",
+      measurementId: "G-ZN11WPGGMY"
+    };
+
+    const KEYS = { streak: "fb_s5", coins: "fb_c5", ward: "fb_w5", id: "fb_id5", friends: "fb_f5" };
+    const BASES = {
+      sunny: { skin: "#fcd5b5", hair: "#78350f", top: "#fb923c", pants: "#334155", shoes: "#1e293b" },
+      night: { skin: "#f5cba7", hair: "#1e1b4b", top: "#6366f1", pants: "#1e293b", shoes: "#0f172a" },
+      mint: { skin: "#fad7a0", hair: "#065f46", top: "#10b981", pants: "#374151", shoes: "#451a03" },
+      berry: { skin: "#fde2e4", hair: "#9d174d", top: "#ec4899", pants: "#475569", shoes: "#31102f" },
+      ocean: { skin: "#e0f2fe", hair: "#0369a1", top: "#0284c7", pants: "#1e3a8a", shoes: "#0f172a" },
+      peach: { skin: "#ffedd5", hair: "#c2410c", top: "#f97316", pants: "#57534e", shoes: "#292524" },
+      lavender: { skin: "#f3e8ff", hair: "#6b21a8", top: "#a855f7", pants: "#3f3f46", shoes: "#18181b" },
+      matcha: { skin: "#ecfccb", hair: "#3f6212", top: "#84cc16", pants: "#365314", shoes: "#1a2e05" }
+    };
+    const SHOP = {
+      hair: [{ id: "h1", name: "元氣刺蝟頭", price: 20, color: "#ea580c", style: "spiky" }, { id: "h2", name: "雙馬尾像素髮", price: 35, color: "#f43f5e", style: "twin" }, { id: "h3", name: "專注鴨舌帽", price: 45, color: "#0284c7", style: "cap" }],
+      top: [{ id: "t1", name: "天空藍連帽衫", price: 25, color: "#38bdf8" }, { id: "t2", name: "冠軍紅外套", price: 40, color: "#ef4444" }, { id: "t3", name: "星光紫衛衣", price: 55, color: "#a855f7" }],
+      pants: [{ id: "p1", name: "經典牛仔褲", price: 20, color: "#2563eb" }, { id: "p2", name: "卡其工裝褲", price: 30, color: "#ca8a04" }, { id: "p3", name: "薄荷運動褲", price: 40, color: "#0d9488" }],
+      shoes: [{ id: "s1", name: "白底運動鞋", price: 20, color: "#f8fafc" }, { id: "s2", name: "冒險短靴", price: 35, color: "#78350f" }],
+      acc: [{ id: "a1", name: "學霸圓框眼鏡", price: 25, color: "#0f172a", style: "glasses" }, { id: "a2", name: "暖心黃圍巾", price: 35, color: "#facc15", style: "scarf" }, { id: "a3", name: "無拖延小皇冠", price: 70, color: "#fbbf24", style: "crown" }]
+    };
+
+    let myId = localStorage.getItem(KEYS.id);
+    if (!myId || !/^FB-\d{4}$/.test(myId)) { myId = "FB-" + Math.floor(1000 + Math.random() * 9000); localStorage.setItem(KEYS.id, myId); }
+    const myUid = myId + "_" + Math.floor(100 + Math.random() * 900);
+    let coins = parseInt(localStorage.getItem(KEYS.coins) || "45", 10); if (Number.isNaN(coins)) coins = 45;
+    let streak = parseInt(localStorage.getItem(KEYS.streak) || "0", 10) || 0;
+    let friends = JSON.parse(localStorage.getItem(KEYS.friends) || "[]");
+    let ward = JSON.parse(localStorage.getItem(KEYS.ward) || "null") || { base: "sunny", owned: [], eq: {} };
+    let shopCat = "hair", mode = "random", mins = 15, totalSec = 900, remSec = 900, vios = 0;
+    let roomCode = null, randRoomId = null, membersData = {}, isRunning = false, soundOn = true;
+    let timerId = null, visionId = null, stream = null, baseCenterLuma = null, awaySec = 0, lastEvt = 0;
+    let queueRef = null, pairRef = null;
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    function showSocial(msg) { const el = document.getElementById("social-msg"); el.textContent = msg; el.style.display = "block"; }
+    function findItem(id) { for (const a of Object.values(SHOP)) { const f = a.find(x => x.id === id); if (f) return f; } return null; }
+
+    function drawPx(canvas, av) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, 16, 20);
+      const b = BASES[av?.base] || BASES.sunny, eq = av?.eq || {};
+      const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+      px(4, 16, 3, 2, findItem(eq.shoes)?.color || b.shoes); px(9, 16, 3, 2, findItem(eq.shoes)?.color || b.shoes);
+      px(4, 13, 3, 3, findItem(eq.pants)?.color || b.pants); px(9, 13, 3, 3, findItem(eq.pants)?.color || b.pants);
+      px(4, 9, 8, 4, findItem(eq.top)?.color || b.top);
+      px(2, 9, 2, 4, b.skin); px(12, 9, 2, 4, b.skin);
+      px(4, 3, 8, 6, b.skin); px(5, 6, 1, 2, "#1e293b"); px(10, 6, 1, 2, "#1e293b");
+      const hIt = findItem(eq.hair), hc = hIt?.color || b.hair;
+      if (hIt?.style === "spiky") { px(4, 1, 2, 2, hc); px(7, 1, 2, 2, hc); px(10, 1, 2, 2, hc); px(4, 2, 8, 2, hc); }
+      else if (hIt?.style === "twin") { px(4, 2, 8, 2, hc); px(2, 4, 2, 5, hc); px(12, 4, 2, 5, hc); }
+      else if (hIt?.style === "cap") { px(4, 2, 8, 2, hc); px(4, 4, 10, 1, hc); }
+      else { px(4, 2, 8, 2, hc); px(3, 3, 1, 3, hc); px(12, 3, 1, 3, hc); }
+      const aIt = findItem(eq.acc);
+      if (aIt?.style === "glasses") { px(4, 5, 3, 3, aIt.color); px(9, 5, 3, 3, aIt.color); px(7, 6, 2, 1, aIt.color); }
+      else if (aIt?.style === "scarf") { px(4, 9, 8, 1, aIt.color); px(10, 10, 2, 2, aIt.color); }
+      else if (aIt?.style === "crown") { px(5, 1, 6, 2, aIt.color); px(5, 0, 1, 1, aIt.color); px(10, 0, 1, 1, aIt.color); }
+    }
+
+    function refreshUI() {
+      document.getElementById("my-id-text").textContent = myId;
+      document.getElementById("home-coin").textContent = `🪙 ${coins} 金幣`;
+      document.getElementById("shop-coin").textContent = `🪙 ${coins} 金幣`;
+      document.getElementById("focus-coin").textContent = `🪙 ${coins}`;
+      document.getElementById("home-streak").textContent = `🔥 連勝 ${streak}`;
+      document.getElementById("focus-streak").textContent = `🔥 連勝 ${streak}`;
+      drawPx(document.getElementById("setup-px"), ward);
+      drawPx(document.getElementById("shop-px"), ward);
+      drawPx(document.getElementById("user-px"), ward);
+      const worn = Object.values(ward.eq || {}).map(findItem).filter(Boolean).map(x => x.name);
+      document.getElementById("eq-summary").textContent = worn.length ? `目前穿戴：${worn.join("、")}` : "目前穿戴：預設基礎造型";
+    }
+
+    function renderFriends() {
+      const box = document.getElementById("friend-list");
+      if (!friends.length) { box.innerHTML = `<div style="font-size:12px; color:#64748b; padding:4px;">尚未加入好友，輸入朋友的 FB-XXXX ID 即可送出邀請。</div>`; return; }
+      box.innerHTML = "";
+      friends.forEach(fid => {
+        const d = document.createElement("div"); d.className = "friend-item";
+        d.innerHTML = `<strong>👤 ${fid}</strong>`;
+        const b = document.createElement("button"); b.className = "mini-btn primary"; b.textContent = "📨 邀請進房";
+        b.onclick = async () => {
+          if (!roomCode) await createRoom(true);
+          if (roomCode) {
+            await set(ref(db, `friend_invites/${fid}/${myId}`), { fromId: myId, roomCode, ts: Date.now() });
+            showSocial(`✅ 已向 ${fid} 發出邀請（房號 ${roomCode}）`);
+          }
+        };
+        d.appendChild(b); box.appendChild(d);
+      });
+    }
+
+    function watchRoomMembers(path, myKey) {
+      const mRef = ref(db, path);
+      off(mRef);
+      onValue(mRef, s => {
+        membersData = s.exists() ? s.val() : {};
+        renderLobby();
+        renderMembers(myKey);
+        for (const [k, m] of Object.entries(membersData)) {
+          if (k !== myKey && m?.eventTs > lastEvt && m.eventText) {
+            lastEvt = m.eventTs;
+            showNotice(m.eventText);
+          }
+        }
+      }, err => showSocial(`❌ 房間讀取失敗：${err.message}`));
+    }
+
+    async function createRoom(silent = false) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const task = document.getElementById("task-input").value.trim() || "專注讀書";
+      try {
+        await set(ref(db, `rooms/${code}`), {
+          code,
+          host: myId,
+          createdAt: Date.now(),
+          members: { [myId]: { friendId: myId, task, avatar: ward, status: "lobby", eventText: "", eventTs: 0 } }
+        });
+        onDisconnect(ref(db, `rooms/${code}/members/${myId}`)).update({ status: "offline", eventText: `🚪 ${myId} 離開了房間`, eventTs: Date.now() });
+        roomCode = code; randRoomId = null;
+        document.getElementById("room-badge").textContent = `房號 ${code}`;
+        document.getElementById("focus-room-tag").textContent = `好友房號：${code}`;
+        watchRoomMembers(`rooms/${code}/members`, myId);
+        showSocial(`✅ 已建立房間：${code}`);
+        if (!silent) { document.getElementById("lobby-code").textContent = code; document.getElementById("lobby-overlay").style.display = "flex"; }
+      } catch (err) {
+        showSocial(`❌ 開房失敗：${err.message}`);
+      }
+    }
+
+    async function joinRoom(code) {
+      const task = document.getElementById("task-input").value.trim() || "專注讀書";
+      try {
+        const snap = await get(ref(db, `rooms/${code}`));
+        if (!snap.exists()) { showSocial(`❌ 找不到房號 ${code}，請確認房號是否正確`); return; }
+        await set(ref(db, `rooms/${code}/members/${myId}`), {
+          friendId: myId, task, avatar: ward, status: "lobby", eventText: `👋 ${myId} 加入了房間`, eventTs: Date.now()
+        });
+        onDisconnect(ref(db, `rooms/${code}/members/${myId}`)).update({ status: "offline", eventText: `🚪 ${myId} 離開了房間`, eventTs: Date.now() });
+        roomCode = code; randRoomId = null;
+        document.getElementById("room-badge").textContent = `房號 ${code}`;
+        document.getElementById("focus-room-tag").textContent = `好友房號：${code}`;
+        watchRoomMembers(`rooms/${code}/members`, myId);
+        showSocial(`✅ 已加入房間 ${code}`);
+        document.getElementById("lobby-code").textContent = code;
+        document.getElementById("lobby-overlay").style.display = "flex";
+      } catch (err) {
+        showSocial(`❌ 進房失敗：${err.message}`);
+      }
+    }
+
+    function renderLobby() {
+      const list = document.getElementById("lobby-list"); list.innerHTML = "";
+      const arr = Object.values(membersData || {});
+      if (!arr.length) { list.innerHTML = `<div style="font-size:12px; color:#64748b;">等待成員...</div>`; return; }
+      arr.forEach(m => {
+        const r = document.createElement("div"); r.className = "lobby-row";
+        r.innerHTML = `<span>${m.friendId === myId ? "🟢 你" : "👤 戰友"}（${m.friendId}）</span><span>${m.task || "準備中"}</span>`;
+        list.appendChild(r);
+      });
+    }
+
+    function renderMembers(myKey = (roomCode ? myId : myUid)) {
+      const grid = document.getElementById("members-grid");
+      const all = Object.entries(membersData || {});
+      const others = all.filter(([k]) => k !== myKey).map(([, v]) => v).filter(Boolean);
+      document.getElementById("focus-count-tag").textContent = `共讀人數：${Math.max(1, all.length)} 人`;
+      grid.innerHTML = "";
+      if (!others.length) {
+        grid.innerHTML = `<div class="m-card" style="grid-column:1/-1;"><strong>目前房間只有你</strong><span style="font-size:11.5px; color:#475569;">把 6 碼房號傳給朋友輸入就能一起共讀！</span></div>`;
+        return;
+      }
+      others.forEach((m, i) => {
+        const c = document.createElement("div"); c.className = "m-card";
+        const cid = `mpx_${i}`;
+        c.innerHTML = `<strong style="font-size:12px;">${m.friendId}</strong><span style="font-size:10.5px; color:#15803d;">${m.status === "offline" ? "已離線" : "專注中"}</span><canvas id="${cid}" class="px" width="16" height="20" style="width:46px; height:58px;"></canvas><span style="font-size:11px;">${m.task || "專注讀書"}</span>`;
+        grid.appendChild(c);
+        drawPx(document.getElementById(cid), m.avatar);
+      });
+    }
+
+    function switchMode(next) {
+      mode = next;
+      document.getElementById("tab-random").classList.toggle("active", next === "random");
+      document.getElementById("tab-friends").classList.toggle("active", next === "friends");
+      document.getElementById("random-panel").style.display = next === "random" ? "block" : "none";
+      document.getElementById("friends-panel").style.display = next === "friends" ? "block" : "none";
+      document.getElementById("btn-start").textContent = next === "random" ? "配對線上戰友並開始" : "進入好友房間並開始";
+    }
+
+    function showNotice(msg) {
+      const b = document.getElementById("notice-banner"); b.textContent = msg; b.style.display = "block";
+      document.getElementById("bubble-area").textContent = msg;
+      setTimeout(() => { b.style.display = "none"; }, 4000);
+    }
+
+    function syncEvent(status, eventText) {
+      const payload = { friendId: myId, task: document.getElementById("display-task").textContent, avatar: ward, status };
+      if (eventText) { payload.eventText = eventText; payload.eventTs = Date.now(); }
+      if (roomCode) update(ref(db, `rooms/${roomCode}/members/${myId}`), payload).catch(() => {});
+      else if (randRoomId) update(ref(db, `random_rooms/${randRoomId}/members/${myUid}`), payload).catch(() => {});
+    }
+
+    function updateTimer() {
+      const m = Math.floor(remSec / 60), s = remSec % 60;
+      document.getElementById("timer-display").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function penalty(reason) {
+      if (!isRunning) return;
+      vios++; streak = 0; localStorage.setItem(KEYS.streak, "0"); refreshUI();
+      remSec = totalSec; awaySec = 0; updateTimer();
+      document.getElementById("vio-pill").classList.add("bad");
+      document.getElementById("vio-pill").textContent = `⚠️ 本輪已違規 ${vios} 次`;
+      syncEvent("focusing", `⚠️ ${myId} 離開或遮擋鏡頭已重計時`);
+      const wb = document.getElementById("warn-banner"); wb.textContent = `🔔 ${reason}！已重新計時（第 ${vios} 次違規）`; wb.style.display = "block";
+      document.getElementById("user-panel").classList.add("warn"); document.getElementById("cam-circle").classList.add("danger");
+      setTimeout(() => { wb.style.display = "none"; document.getElementById("user-panel").classList.remove("warn"); document.getElementById("cam-circle").classList.remove("danger"); }, 4000);
+    }
+
+    async function startFocusSession() {
+      document.getElementById("setup-screen").style.display = "none";
+      document.getElementById("lobby-overlay").style.display = "none";
+      document.getElementById("matching-overlay").style.display = "none";
+      document.getElementById("focus-screen").style.display = "grid";
+      document.getElementById("my-focus-tag").textContent = `你 ${myId}（專注中）`;
+      renderMembers(); updateTimer(); isRunning = true;
+      syncEvent("focusing", `🟢 ${myId} 開始專注倒數`);
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 320, height: 240 }, audio: false });
+        const v = document.getElementById("webcam-video"); v.srcObject = stream; await v.play().catch(() => {});
+        const cv = document.getElementById("vision-canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), pill = document.getElementById("cam-pill");
+        baseCenterLuma = null; awaySec = 0;
+        let ticks = 0;
+
+        // 只取畫面中央 50% x 50% 區域（x: 24..72, y: 18..54 on 96x72）
+        const x0 = Math.floor(cv.width * 0.25), x1 = Math.floor(cv.width * 0.75);
+        const y0 = Math.floor(cv.height * 0.25), y1 = Math.floor(cv.height * 0.75);
+        const cw = x1 - x0, ch = y1 - y0, clen = cw * ch;
+
+        visionId = setInterval(() => {
+          if (!isRunning || !stream || v.readyState < 2) return;
+          cx.drawImage(v, 0, 0, cv.width, cv.height);
+          const d = cx.getImageData(x0, y0, cw, ch).data;
+          const cur = new Float32Array(clen);
+          let sum = 0;
+          for (let p = 0, i = 0; p < clen; p++, i += 4) {
+            cur[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            sum += cur[p];
+          }
+          const mean = sum / clen;
+          ticks++;
+          // 前 3 秒讓鏡頭曝光穩定，並建立中央基準畫面
+          if (!baseCenterLuma || ticks <= 3) {
+            baseCenterLuma = cur;
+            pill.classList.remove("bad");
+            pill.textContent = "📷 鏡頭在位偵測：已建立中央基準，監督中";
+            return;
+          }
+          let diff = 0;
+          for (let p = 0; p < clen; p++) diff += Math.abs(cur[p] - baseCenterLuma[p]);
+          const avgDiff = diff / clen;
+
+          // 放寬門檻：過暗/遮擋 < 14，中心畫面變化 > 45 且連續 7 秒才觸發重計時
+          if (mean < 14 || avgDiff > 45) {
+            awaySec++;
+            pill.classList.add("bad");
+            pill.textContent = `⚠️ 疑似離開或遮擋鏡頭（${awaySec}s/7s）`;
+            if (awaySec >= 7) penalty("偵測到離開或遮擋鏡頭");
+          } else {
+            awaySec = 0;
+            pill.classList.remove("bad");
+            pill.textContent = "📷 鏡頭在位偵測：人在鏡頭前";
+          }
+        }, 1000);
+      } catch (e) { document.getElementById("cam-pill").textContent = "⚠️ 未開鏡頭：僅偵測是否離開網頁"; }
+
+      timerId = setInterval(() => {
+        if (!isRunning) return;
+        remSec--; updateTimer();
+        if (remSec <= 0) {
+          isRunning = false; clearInterval(timerId); clearInterval(visionId); if (stream) stream.getTracks().forEach(t => t.stop());
+          const tName = document.getElementById("display-task").textContent;
+          if (vios === 0) {
+            streak++; coins += 30;
+            localStorage.setItem(KEYS.streak, String(streak)); localStorage.setItem(KEYS.coins, String(coins));
+            syncEvent("completed", `🎉 ${myId} 已全程無違規完成！`);
+            document.getElementById("modal-icon").textContent = "🙌";
+            document.getElementById("modal-title").textContent = "系統判定完成！";
+            document.getElementById("modal-desc").textContent = `「${tName}」全程 0 違規完成，獲得 +30 金幣（連勝 ${streak} 局）！`;
+          } else {
+            document.getElementById("modal-icon").textContent = "⚠️";
+            document.getElementById("modal-title").textContent = "本輪有違規紀錄";
+            document.getElementById("modal-desc").textContent = `共有 ${vios} 次違規，下次挑戰全程 0 違規即可領取完整獎勵！`;
+          }
+          document.getElementById("result-modal").style.display = "flex";
+        }
+      }, 1000);
+    }
+
+    async function startRandomMatch(tVal) {
+      document.getElementById("setup-screen").style.display = "none";
+      document.getElementById("matching-overlay").style.display = "flex";
+      document.getElementById("match-title").textContent = `正在尋找 ${mins} 分鐘同頻的線上戰友...`;
+
+      const myQRef = ref(db, `queue/${mins}/${myUid}`);
+      const myPairRef = ref(db, `pairs/${myUid}`);
+      await set(myQRef, { uid: myUid, friendId: myId, task: tVal, avatar: ward, ts: Date.now() });
+      onDisconnect(myQRef).remove();
+      onDisconnect(myPairRef).remove();
+
+      pairRef = myPairRef;
+      onValue(myPairRef, async pSnap => {
+        if (!pSnap.exists() || randRoomId) return;
+        const pData = pSnap.val();
+        if (!pData?.roomId) return;
+        randRoomId = pData.roomId;
+        await remove(myQRef).catch(() => {});
+        watchRoomMembers(`random_rooms/${randRoomId}/members`, myUid);
+        await startFocusSession();
+      });
+
+      queueRef = ref(db, `queue/${mins}`);
+      onValue(queueRef, async qSnap => {
+        if (randRoomId || !qSnap.exists()) return;
+        const now = Date.now();
+        for (const [otherUid, info] of Object.entries(qSnap.val())) {
+          if (otherUid === myUid || !info) continue;
+          if (now - (info.ts || 0) > 180000) continue;
+          if (myUid < otherUid) {
+            const pairId = `pair_${myUid}_${otherUid}`;
+            const mObj = {
+              [myUid]: { friendId: myId, task: tVal, avatar: ward, status: "focusing", eventText: "", eventTs: 0 },
+              [otherUid]: { friendId: info.friendId || "線上戰友", task: info.task || "專注讀書", avatar: info.avatar || { base: "night", eq: {} }, status: "focusing", eventText: "", eventTs: 0 }
+            };
+            await set(ref(db, `random_rooms/${pairId}`), { members: mObj });
+            await set(ref(db, `pairs/${otherUid}`), { roomId: pairId, ts: Date.now() });
+            await set(myPairRef, { roomId: pairId, ts: Date.now() });
+            break;
+          }
+        }
+      });
+    }
+
+    function renderShop() {
+      const g = document.getElementById("shop-grid"); g.innerHTML = "";
+      (SHOP[shopCat] || []).forEach(it => {
+        const owned = ward.owned.includes(it.id), eq = ward.eq[shopCat] === it.id;
+        const c = document.createElement("div"); c.className = "item-card" + (eq ? " equipped" : "");
+        c.innerHTML = `<strong>${it.name}</strong><span style="font-size:11.5px; color:#64748b;">🪙 ${it.price} 金幣</span>`;
+        const b = document.createElement("button"); b.className = "item-btn";
+        if (eq) { b.style.background = "#dcfce7"; b.textContent = "✅ 穿戴中（點擊卸下）"; b.onclick = () => { ward.eq[shopCat] = null; localStorage.setItem(KEYS.ward, JSON.stringify(ward)); refreshUI(); renderShop(); }; }
+        else if (owned) { b.style.background = "#e0f2fe"; b.textContent = "👕 穿上造型"; b.onclick = () => { ward.eq[shopCat] = it.id; localStorage.setItem(KEYS.ward, JSON.stringify(ward)); refreshUI(); renderShop(); }; }
+        else { b.style.background = "#fef3c7"; b.disabled = coins < it.price; b.textContent = `🪙 購買（${it.price}）`; b.onclick = () => { if (coins < it.price) return; coins -= it.price; ward.owned.push(it.id); ward.eq[shopCat] = it.id; localStorage.setItem(KEYS.coins, String(coins)); localStorage.setItem(KEYS.ward, JSON.stringify(ward)); refreshUI(); renderShop(); }; }
+        c.appendChild(b); g.appendChild(c);
+      });
+    }
+
+    const bar = document.getElementById("db-bar");
+    onValue(ref(db, ".info/connected"), s => {
+      if (s.val() === true) {
+        bar.textContent = `🟢 Firebase 已連線（你的 ID：${myId}）`;
+        bar.className = "status-bar ok";
+        update(ref(db, `users/${myId}`), { friendId: myId, online: true, lastSeen: Date.now(), avatar: ward }).catch(() => {});
+        onDisconnect(ref(db, `users/${myId}`)).update({ online: false, lastSeen: Date.now() });
+      } else {
+        bar.textContent = "⏳ 正在連線 Firebase（若持續失敗，請檢查 Realtime Database 是否已建立與 Rules 權限）";
+        bar.className = "status-bar err";
+      }
+    });
+
+    onValue(ref(db, `friends/${myId}`), s => {
+      if (!s.exists()) return;
+      for (const [fid, ok] of Object.entries(s.val())) if (ok && !friends.includes(fid)) { friends.push(fid); localStorage.setItem(KEYS.friends, JSON.stringify(friends)); }
+      renderFriends();
+    });
+
+    onValue(ref(db, `friend_requests/${myId}`), s => {
+      const box = document.getElementById("req-box"), list = document.getElementById("req-list");
+      const arr = s.exists() ? Object.entries(s.val()).filter(([, v]) => v?.status === "pending") : [];
+      box.style.display = arr.length ? "block" : "none";
+      list.innerHTML = "";
+      arr.forEach(([fid]) => {
+        const d = document.createElement("div"); d.className = "invite-row";
+        d.innerHTML = `<span><strong>${fid}</strong> 想加好友</span>`;
+        const b = document.createElement("button"); b.className = "mini-btn green"; b.textContent = "同意";
+        b.onclick = async () => {
+          await set(ref(db, `friends/${myId}/${fid}`), true);
+          await set(ref(db, `friends/${fid}/${myId}`), true);
+          await remove(ref(db, `friend_requests/${myId}/${fid}`));
+        };
+        d.appendChild(b); list.appendChild(d);
+      });
+    });
+
+    onValue(ref(db, `friend_invites/${myId}`), s => {
+      const box = document.getElementById("inv-box"), list = document.getElementById("inv-list");
+      const arr = s.exists() ? Object.entries(s.val()) : [];
+      box.style.display = arr.length ? "block" : "none";
+      list.innerHTML = "";
+      arr.forEach(([fid, inv]) => {
+        if (!inv?.roomCode) return;
+        const d = document.createElement("div"); d.className = "invite-row";
+        d.innerHTML = `<span><strong>${fid}</strong> 邀你進房 <strong>${inv.roomCode}</strong></span>`;
+        const b = document.createElement("button"); b.className = "mini-btn green"; b.textContent = "加入";
+        b.onclick = async () => { await remove(ref(db, `friend_invites/${myId}/${fid}`)); switchMode("friends"); await joinRoom(inv.roomCode); };
+        d.appendChild(b); list.appendChild(d);
+      });
+    });
+
+    document.getElementById("btn-copy-id").onclick = () => { navigator.clipboard?.writeText(myId).catch(() => {}); alert(`你的專屬 ID：${myId}`); };
+    document.getElementById("tab-random").onclick = () => switchMode("random");
+    document.getElementById("tab-friends").onclick = () => switchMode("friends");
+    document.getElementById("btn-create-room").onclick = () => createRoom(false);
+    document.getElementById("btn-join-room").onclick = async () => {
+      const c = document.getElementById("join-code-input").value.trim();
+      if (!/^\d{6}$/.test(c)) { showSocial("⚠️ 請輸入 6 碼數字房號"); return; }
+      await joinRoom(c);
+    };
+    document.getElementById("btn-add-friend").onclick = async () => {
+      const raw = document.getElementById("add-friend-input").value.trim().toUpperCase();
+      const fid = raw.startsWith("FB-") ? raw : `FB-${raw}`;
+      if (!/^FB-\d{4}$/.test(fid) || fid === myId) { showSocial("⚠️ 請輸入正確的朋友 ID（如 FB-1234）"); return; }
+      try {
+        await set(ref(db, `friend_requests/${fid}/${myId}`), { fromId: myId, status: "pending", ts: Date.now() });
+        document.getElementById("add-friend-input").value = "";
+        showSocial(`✅ 已向 ${fid} 送出好友邀請！請對方在「好友申請」按同意`);
+      } catch (err) {
+        showSocial(`❌ 加好友失敗：${err.message}`);
+      }
+    };
+    document.getElementById("btn-open-shop").onclick = () => { renderShop(); document.getElementById("shop-modal").style.display = "flex"; };
+    document.getElementById("btn-close-shop").onclick = () => { document.getElementById("shop-modal").style.display = "none"; };
+    document.querySelectorAll(".cat-tab").forEach(t => t.onclick = () => { document.querySelectorAll(".cat-tab").forEach(x => x.classList.remove("active")); t.classList.add("active"); shopCat = t.dataset.cat; renderShop(); });
+    document.querySelectorAll(".base-btn").forEach(b => b.onclick = () => { document.querySelectorAll(".base-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); ward.base = b.dataset.base; localStorage.setItem(KEYS.ward, JSON.stringify(ward)); refreshUI(); });
+    document.querySelectorAll(".time-btn").forEach(b => b.onclick = () => { document.querySelectorAll(".time-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); mins = parseInt(b.dataset.mins, 10); totalSec = mins * 60; remSec = totalSec; });
+    document.getElementById("btn-lobby-back").onclick = () => { document.getElementById("lobby-overlay").style.display = "none"; };
+    document.getElementById("btn-lobby-start").onclick = () => startFocusSession();
+    document.getElementById("btn-solo").onclick = () => { membersData = { m1: { friendId: "模擬戰友 #0001", task: "複習國文古文注釋", avatar: { base: "mint", eq: { hair: "h3", acc: "a1" } }, status: "focusing" } }; startFocusSession(); };
+    document.getElementById("btn-cancel-match").onclick = async () => {
+      if (queueRef) off(queueRef);
+      if (pairRef) off(pairRef);
+      await remove(ref(db, `queue/${mins}/${myUid}`)).catch(() => {});
+      await remove(ref(db, `pairs/${myUid}`)).catch(() => {});
+      document.getElementById("matching-overlay").style.display = "none";
+      document.getElementById("setup-screen").style.display = "block";
+    };
+    document.getElementById("btn-mute").onclick = function () { soundOn = !soundOn; this.textContent = soundOn ? "🔊 音效：開" : "🔇 音效：關"; };
+    document.getElementById("btn-sim").onclick = () => penalty("模擬離開或遮擋鏡頭");
+    document.getElementById("btn-leave").onclick = () => location.reload();
+    document.querySelectorAll(".cheer-btn").forEach(b => b.onclick = () => { document.getElementById("bubble-area").textContent = `你送出：${b.dataset.cheer}`; syncEvent("focusing", `💬 ${myId}：${b.dataset.cheer}`); });
+    document.addEventListener("visibilitychange", () => { if (isRunning && document.hidden) penalty("偵測到離開網頁或切換 App"); });
+
+    document.getElementById("btn-start").onclick = async () => {
+      const tVal = document.getElementById("task-input").value.trim();
+      if (!tVal) { alert("請先輸入任務內容！"); return; }
+      document.getElementById("display-task").textContent = tVal;
+      totalSec = mins * 60; remSec = totalSec; vios = 0;
+      if (mode === "friends") {
+        if (!roomCode) await createRoom(false);
+        else { document.getElementById("lobby-code").textContent = roomCode; renderLobby(); document.getElementById("lobby-overlay").style.display = "flex"; }
+      } else {
+        await startRandomMatch(tVal);
+      }
+    };
+
+    refreshUI(); renderFriends();
+  </script>
+</body>
+</html>
