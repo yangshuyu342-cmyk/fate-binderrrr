@@ -25,7 +25,11 @@
     .status-bar.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
     .status-bar.err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     h1 { font-size: 20px; margin-bottom: 4px; color: #1a252f; }
-    .subtitle { font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45; }
+    .subtitle { font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.45; }
+    .guide-box { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 15px; padding: 11px 12px; margin-bottom: 12px; text-align: left; font-size: 12px; color: #334155; line-height: 1.55; }
+    .guide-box strong { color: #0f172a; }
+    .guide-steps { margin-top: 6px; padding-left: 16px; }
+    .guide-steps li { margin-bottom: 4px; }
     .mode-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 14px; margin-bottom: 12px; }
     .mode-btn { padding: 9px 8px; border-radius: 10px; border: none; background: transparent; font-size: 13px; font-weight: 800; color: #475569; cursor: pointer; }
     .mode-btn.active { background: #fff; color: #1e293b; box-shadow: 0 2px 8px rgba(15,23,42,0.08); }
@@ -118,7 +122,16 @@
     </div>
     <div class="status-bar" id="db-bar">⏳ 正在連線 Firebase 資料庫...</div>
     <h1>命運共同體像素專注室</h1>
-    <p class="subtitle">支援<strong>線上隨機配對</strong>與<strong>好友多人共讀</strong>（手機／電腦皆適用）。</p>
+    <p class="subtitle">一起讀書、寫作業不拖延的<strong>多人專注室</strong>，把今天的任務綁定在一起，用鏡頭在位監督陪你撐完倒數。</p>
+
+    <div class="guide-box">
+      <strong>📖 這個網站在幹嘛？怎麼玩？</strong>
+      <ol class="guide-steps">
+        <li><strong>設定造型與任務：</strong>挑選喜歡的像素小人（可去商店換裝），輸入今天想完成的任務，並選好 15／25／45 分鐘。</li>
+        <li><strong>找戰友一起專注：</strong>可選<strong>「線上隨機配對」</strong>（需選相同時長）或切到<strong>「好友多人共讀」</strong>按「開新房間」取得 6 碼房號讓朋友輸入加入，也能用左上角 ID 加好友邀請。</li>
+        <li><strong>對準人臉開始倒數：</strong>開始前請先將人臉對準鏡頭；若離開鏡頭太久、遮擋或切去別的網頁／App，就會違規並重新計時。全程 0 違規完成可拿金幣與連勝！</li>
+      </ol>
+    </div>
 
     <div class="mode-bar">
       <button type="button" class="mode-btn active" id="tab-random">🎲 線上隨機配對</button>
@@ -544,29 +557,20 @@
       setTimeout(() => { wb.style.display = "none"; document.getElementById("user-panel").classList.remove("warn"); document.getElementById("cam-circle").classList.remove("danger"); }, 4000);
     }
 
-    // 判斷畫面中央是否有「人臉 / 合理亮度與結構」，避免把天花板或空景當成在位基準
     function looksLikeFacePresent(videoEl, centerMean, curArr, prevArr) {
-      // 1. 太暗（可能遮擋或關燈）或過亮白茫茫（可能對著強光或純白天花板）
       if (centerMean < 20 || centerMean > 242) return false;
-
-      // 2. 若有前一張畫面，檢查是否完全靜止死圖（0 差異）
       if (prevArr) {
         let sameDiff = 0;
         for (let i = 0; i < curArr.length; i++) sameDiff += Math.abs(curArr[i] - prevArr[i]);
         if ((sameDiff / curArr.length) < 0.15) return false;
       }
-
-      // 3. 檢查畫面中央區域的明暗對比（人臉通常有五官輪廓與明暗變化，單色天花板/牆壁對比低）
       let minV = 255, maxV = 0;
       for (let i = 0; i < curArr.length; i++) {
         const v = curArr[i];
         if (v < minV) minV = v;
         if (v > maxV) maxV = v;
       }
-      const contrast = maxV - minV;
-      // 單色天花板／空牆對比通常很低
-      if (contrast < 28) return false;
-
+      if ((maxV - minV) < 28) return false;
       return true;
     }
 
@@ -610,7 +614,6 @@
           if (faceDetector) {
             try {
               const faces = await faceDetector.detect(v);
-              // 至少偵測到一張臉且面積夠大（避免遠處雜物或誤判）
               hasFace = faces.some(f => {
                 const areaRatio = (f.boundingBox.width * f.boundingBox.height) / (v.videoWidth * v.videoHeight || 1);
                 return areaRatio >= 0.025;
@@ -625,14 +628,12 @@
           if (hasFace) {
             validFaceTicks++;
             awaySec = 0;
-            // 連續 2 秒確認人臉在位，才把這張當作在位基準（不會把第一秒的天花板當基準）
             if (validFaceTicks >= 2) {
               anchorCenterLuma = cur;
             }
             pill.classList.remove("bad");
             pill.textContent = "📷 人臉在位偵測：已對準並監督中（僅本機運算）";
           } else {
-            // 沒偵測到人臉：檢查是否跟基準差太多或根本沒人臉
             let bigShift = false;
             if (anchorCenterLuma) {
               let diff = 0;
