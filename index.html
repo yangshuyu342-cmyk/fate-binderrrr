@@ -60,6 +60,7 @@
     .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
     .time-btn { padding: 9px 5px; border: 2px solid #e2e8f0; background: #fff; border-radius: 11px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .time-btn.active { border-color: var(--user-accent); background: #effaf3; color: #1e8449; }
+    .privacy-card { background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 13px; padding: 10px 12px; margin-bottom: 12px; text-align: left; font-size: 11.5px; color: #14532d; line-height: 1.5; }
     .start-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, #ff7e5f, #feb47b); color: #fff; border: none; border-radius: 13px; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(255,126,95,0.28); }
     .overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.98); z-index: 60; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 18px; overflow-y: auto; }
     .spinner { width: 44px; height: 44px; border: 4px solid #e2e8f0; border-top-color: var(--partner-accent); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 14px; }
@@ -69,7 +70,7 @@
     .lobby-list { text-align: left; background: #f8fafc; border-radius: 12px; padding: 8px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; max-height: 160px; overflow-y: auto; }
     .lobby-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; background: #fff; padding: 6px 8px; border-radius: 8px; border: 1px solid #e2e8f0; }
     .sec-btn { margin-top: 8px; width: 100%; max-width: 340px; padding: 9px 12px; border-radius: 11px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: 12.5px; font-weight: 700; cursor: pointer; }
-    #shop-modal, #result-modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 220; justify-content: center; align-items: center; padding: 12px; }
+    #shop-modal, #result-modal, #cam-guide-modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 220; justify-content: center; align-items: center; padding: 12px; }
     .shop-card { background: #fff; border-radius: 20px; width: 100%; max-width: 520px; max-height: 90dvh; display: flex; flex-direction: column; overflow: hidden; }
     .shop-head { padding: 13px 15px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
     .shop-tabs { display: flex; gap: 5px; padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid #f1f5f9; }
@@ -101,7 +102,9 @@
     #warn-banner, #notice-banner { display: none; position: fixed; left: 50%; transform: translateX(-50%); padding: 9px 14px; border-radius: 16px; font-weight: 700; font-size: 12px; width: calc(100% - 24px); max-width: 440px; text-align: center; z-index: 120; }
     #warn-banner { top: 12px; background: var(--danger); color: #fff; }
     #notice-banner { top: 60px; background: #1e293b; color: #fff; }
-    .modal-card { background: #fff; padding: 22px 18px; border-radius: 20px; max-width: 390px; width: 100%; text-align: center; }
+    .modal-card { background: #fff; padding: 20px 18px; border-radius: 20px; max-width: 400px; width: 100%; text-align: center; }
+    .guide-list { text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin: 10px 0 14px; font-size: 12px; color: #334155; line-height: 1.55; }
+    .guide-list li { margin-left: 16px; margin-bottom: 5px; }
   </style>
 </head>
 <body>
@@ -183,7 +186,29 @@
       </div>
     </div>
 
+    <div class="privacy-card">
+      <strong>🔒 鏡頭與隱私權提醒：</strong>開始前會先提示將<strong>人臉對準鏡頭</strong>。鏡頭畫面僅在<strong>你的裝置本機</strong>即時偵測是否在位，<strong>不會錄影、不會上傳雲端、也不會讓戰友看到你的鏡頭畫面</strong>，只有系統用來監督專注。
+    </div>
+
     <button type="button" class="start-btn" id="btn-start">配對線上戰友並開始</button>
+  </div>
+
+  <!-- 開始前人臉對準與隱私權提示視窗 -->
+  <div id="cam-guide-modal">
+    <div class="modal-card">
+      <div style="font-size:36px; margin-bottom:6px;">🎯</div>
+      <div style="font-size:18px; font-weight:800; margin-bottom:6px;">請先將人臉對準鏡頭</div>
+      <p style="font-size:12.5px; color:#475569; line-height:1.5;">
+        為了準確判斷是否在座位上，請先調整手機或電腦支架，讓<strong>臉部清楚出現在鏡頭中央</strong>。
+      </p>
+      <ul class="guide-list">
+        <li><strong>對準人臉：</strong>請對著人臉而非天花板、牆壁或空桌；光線盡量充足，避免強烈逆光。</li>
+        <li><strong>僅系統看得到：</strong>鏡頭畫面只在<strong>你的裝置本機</strong>做在位偵測，<strong>只有系統看得到，你可以放心</strong>。</li>
+        <li><strong>隱私權保障：</strong>本功能<strong>不會錄影存檔、不會上傳雲端伺服器、也不會傳送影像給其他戰友或第三方</strong>；離開網頁或切換分頁也會觸發違規重計時。</li>
+      </ul>
+      <button type="button" class="start-btn" id="btn-confirm-guide">我已對準人臉，立即開始</button>
+      <button type="button" class="sec-btn" id="btn-cancel-guide">先返回調整</button>
+    </div>
   </div>
 
   <div class="overlay" id="matching-overlay">
@@ -266,7 +291,7 @@
       </div>
       <div style="display:flex; flex-direction:column; align-items:center;">
         <div class="cam-circle" id="cam-circle"><video id="webcam-video" autoplay playsinline muted></video></div>
-        <div style="font-size:10px; color:#546e7a; margin-top:4px;">🔒 僅本地偵測，他人看不到</div>
+        <div style="font-size:10px; color:#546e7a; margin-top:4px;">🔒 僅系統本地偵測，不上傳、他人看不到</div>
       </div>
       <div class="ctrl-grid">
         <button type="button" class="ctrl-btn" id="btn-mute">🔊 音效：開</button>
@@ -302,7 +327,7 @@
       measurementId: "G-ZN11WPGGMY"
     };
 
-    const KEYS = { streak: "fb_s5", coins: "fb_c5", ward: "fb_w5", id: "fb_id5", friends: "fb_f5" };
+    const KEYS = { streak: "fb_s6", coins: "fb_c6", ward: "fb_w6", id: "fb_id6", friends: "fb_f6" };
     const BASES = {
       sunny: { skin: "#fcd5b5", hair: "#78350f", top: "#fb923c", pants: "#334155", shoes: "#1e293b" },
       night: { skin: "#f5cba7", hair: "#1e1b4b", top: "#6366f1", pants: "#1e293b", shoes: "#0f172a" },
@@ -330,8 +355,8 @@
     let ward = JSON.parse(localStorage.getItem(KEYS.ward) || "null") || { base: "sunny", owned: [], eq: {} };
     let shopCat = "hair", mode = "random", mins = 15, totalSec = 900, remSec = 900, vios = 0;
     let roomCode = null, randRoomId = null, membersData = {}, isRunning = false, soundOn = true;
-    let timerId = null, visionId = null, stream = null, baseCenterLuma = null, awaySec = 0, lastEvt = 0;
-    let queueRef = null, pairRef = null;
+    let timerId = null, visionId = null, stream = null, anchorCenterLuma = null, awaySec = 0, lastEvt = 0;
+    let queueRef = null, pairRef = null, pendingAction = null;
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -414,9 +439,7 @@
       const task = document.getElementById("task-input").value.trim() || "專注讀書";
       try {
         await set(ref(db, `rooms/${code}`), {
-          code,
-          host: myId,
-          createdAt: Date.now(),
+          code, host: myId, createdAt: Date.now(),
           members: { [myId]: { friendId: myId, task, avatar: ward, status: "lobby", eventText: "", eventTs: 0 } }
         });
         onDisconnect(ref(db, `rooms/${code}/members/${myId}`)).update({ status: "offline", eventText: `🚪 ${myId} 離開了房間`, eventTs: Date.now() });
@@ -521,28 +544,57 @@
       setTimeout(() => { wb.style.display = "none"; document.getElementById("user-panel").classList.remove("warn"); document.getElementById("cam-circle").classList.remove("danger"); }, 4000);
     }
 
-    async function startFocusSession() {
-      document.getElementById("setup-screen").style.display = "none";
-      document.getElementById("lobby-overlay").style.display = "none";
-      document.getElementById("matching-overlay").style.display = "none";
-      document.getElementById("focus-screen").style.display = "grid";
-      document.getElementById("my-focus-tag").textContent = `你 ${myId}（專注中）`;
-      renderMembers(); updateTimer(); isRunning = true;
-      syncEvent("focusing", `🟢 ${myId} 開始專注倒數`);
+    // 判斷畫面中央是否有「人臉 / 合理亮度與結構」，避免把天花板或空景當成在位基準
+    function looksLikeFacePresent(videoEl, centerMean, curArr, prevArr) {
+      // 1. 太暗（可能遮擋或關燈）或過亮白茫茫（可能對著強光或純白天花板）
+      if (centerMean < 20 || centerMean > 242) return false;
+
+      // 2. 若有前一張畫面，檢查是否完全靜止死圖（0 差異）
+      if (prevArr) {
+        let sameDiff = 0;
+        for (let i = 0; i < curArr.length; i++) sameDiff += Math.abs(curArr[i] - prevArr[i]);
+        if ((sameDiff / curArr.length) < 0.15) return false;
+      }
+
+      // 3. 檢查畫面中央區域的明暗對比（人臉通常有五官輪廓與明暗變化，單色天花板/牆壁對比低）
+      let minV = 255, maxV = 0;
+      for (let i = 0; i < curArr.length; i++) {
+        const v = curArr[i];
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }
+      const contrast = maxV - minV;
+      // 單色天花板／空牆對比通常很低
+      if (contrast < 28) return false;
+
+      return true;
+    }
+
+    async function startCamAndMonitor() {
+      const pill = document.getElementById("cam-pill");
+      let faceDetector = null;
+      if ("FaceDetector" in window) {
+        try { faceDetector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 2 }); } catch (e) {}
+      }
 
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 320, height: 240 }, audio: false });
-        const v = document.getElementById("webcam-video"); v.srcObject = stream; await v.play().catch(() => {});
-        const cv = document.getElementById("vision-canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), pill = document.getElementById("cam-pill");
-        baseCenterLuma = null; awaySec = 0;
-        let ticks = 0;
+        const v = document.getElementById("webcam-video");
+        v.srcObject = stream;
+        await v.play().catch(() => {});
 
-        // 只取畫面中央 50% x 50% 區域（x: 24..72, y: 18..54 on 96x72）
+        const cv = document.getElementById("vision-canvas");
+        const cx = cv.getContext("2d", { willReadFrequently: true });
         const x0 = Math.floor(cv.width * 0.25), x1 = Math.floor(cv.width * 0.75);
-        const y0 = Math.floor(cv.height * 0.25), y1 = Math.floor(cv.height * 0.75);
+        const y0 = Math.floor(cv.height * 0.2), y1 = Math.floor(cv.height * 0.8);
         const cw = x1 - x0, ch = y1 - y0, clen = cw * ch;
 
-        visionId = setInterval(() => {
+        anchorCenterLuma = null;
+        let prevCenterLuma = null;
+        let validFaceTicks = 0;
+        awaySec = 0;
+
+        visionId = setInterval(async () => {
           if (!isRunning || !stream || v.readyState < 2) return;
           cx.drawImage(v, 0, 0, cv.width, cv.height);
           const d = cx.getImageData(x0, y0, cw, ch).data;
@@ -553,31 +605,70 @@
             sum += cur[p];
           }
           const mean = sum / clen;
-          ticks++;
-          // 前 3 秒讓鏡頭曝光穩定，並建立中央基準畫面
-          if (!baseCenterLuma || ticks <= 3) {
-            baseCenterLuma = cur;
-            pill.classList.remove("bad");
-            pill.textContent = "📷 鏡頭在位偵測：已建立中央基準，監督中";
-            return;
-          }
-          let diff = 0;
-          for (let p = 0; p < clen; p++) diff += Math.abs(cur[p] - baseCenterLuma[p]);
-          const avgDiff = diff / clen;
 
-          // 放寬門檻：過暗/遮擋 < 14，中心畫面變化 > 45 且連續 7 秒才觸發重計時
-          if (mean < 14 || avgDiff > 45) {
-            awaySec++;
-            pill.classList.add("bad");
-            pill.textContent = `⚠️ 疑似離開或遮擋鏡頭（${awaySec}s/7s）`;
-            if (awaySec >= 7) penalty("偵測到離開或遮擋鏡頭");
+          let hasFace = false;
+          if (faceDetector) {
+            try {
+              const faces = await faceDetector.detect(v);
+              // 至少偵測到一張臉且面積夠大（避免遠處雜物或誤判）
+              hasFace = faces.some(f => {
+                const areaRatio = (f.boundingBox.width * f.boundingBox.height) / (v.videoWidth * v.videoHeight || 1);
+                return areaRatio >= 0.025;
+              });
+            } catch (e) {
+              hasFace = looksLikeFacePresent(v, mean, cur, prevCenterLuma);
+            }
           } else {
-            awaySec = 0;
-            pill.classList.remove("bad");
-            pill.textContent = "📷 鏡頭在位偵測：人在鏡頭前";
+            hasFace = looksLikeFacePresent(v, mean, cur, prevCenterLuma);
           }
+
+          if (hasFace) {
+            validFaceTicks++;
+            awaySec = 0;
+            // 連續 2 秒確認人臉在位，才把這張當作在位基準（不會把第一秒的天花板當基準）
+            if (validFaceTicks >= 2) {
+              anchorCenterLuma = cur;
+            }
+            pill.classList.remove("bad");
+            pill.textContent = "📷 人臉在位偵測：已對準並監督中（僅本機運算）";
+          } else {
+            // 沒偵測到人臉：檢查是否跟基準差太多或根本沒人臉
+            let bigShift = false;
+            if (anchorCenterLuma) {
+              let diff = 0;
+              for (let p = 0; p < clen; p++) diff += Math.abs(cur[p] - anchorCenterLuma[p]);
+              if ((diff / clen) > 38) bigShift = true;
+            }
+            if (bigShift || mean < 20 || mean > 242 || validFaceTicks === 0) {
+              awaySec++;
+              validFaceTicks = 0;
+              pill.classList.add("bad");
+              pill.textContent = `⚠️ 請將人臉對準鏡頭（${awaySec}s/6s）`;
+              if (awaySec >= 6) penalty("未偵測到人臉或已離開鏡頭");
+            } else {
+              awaySec++;
+              pill.classList.add("bad");
+              pill.textContent = `⚠️ 疑似離開鏡頭中央（${awaySec}s/6s）`;
+              if (awaySec >= 6) penalty("未偵測到人臉或已離開鏡頭");
+            }
+          }
+
+          prevCenterLuma = cur;
         }, 1000);
-      } catch (e) { document.getElementById("cam-pill").textContent = "⚠️ 未開鏡頭：僅偵測是否離開網頁"; }
+      } catch (e) {
+        document.getElementById("cam-pill").textContent = "⚠️ 未開鏡頭：僅偵測是否離開網頁";
+      }
+    }
+
+    async function executeStartFocus() {
+      document.getElementById("setup-screen").style.display = "none";
+      document.getElementById("lobby-overlay").style.display = "none";
+      document.getElementById("matching-overlay").style.display = "none";
+      document.getElementById("focus-screen").style.display = "grid";
+      document.getElementById("my-focus-tag").textContent = `你 ${myId}（專注中）`;
+      renderMembers(); updateTimer(); isRunning = true;
+      syncEvent("focusing", `🟢 ${myId} 開始專注倒數`);
+      await startCamAndMonitor();
 
       timerId = setInterval(() => {
         if (!isRunning) return;
@@ -602,7 +693,7 @@
       }, 1000);
     }
 
-    async function startRandomMatch(tVal) {
+    async function executeRandomMatch(tVal) {
       document.getElementById("setup-screen").style.display = "none";
       document.getElementById("matching-overlay").style.display = "flex";
       document.getElementById("match-title").textContent = `正在尋找 ${mins} 分鐘同頻的線上戰友...`;
@@ -621,7 +712,7 @@
         randRoomId = pData.roomId;
         await remove(myQRef).catch(() => {});
         watchRoomMembers(`random_rooms/${randRoomId}/members`, myUid);
-        await startFocusSession();
+        await executeStartFocus();
       });
 
       queueRef = ref(db, `queue/${mins}`);
@@ -644,6 +735,11 @@
           }
         }
       });
+    }
+
+    function openGuideBefore(fn) {
+      pendingAction = fn;
+      document.getElementById("cam-guide-modal").style.display = "flex";
     }
 
     function renderShop() {
@@ -712,6 +808,17 @@
       });
     });
 
+    document.getElementById("btn-confirm-guide").onclick = async () => {
+      document.getElementById("cam-guide-modal").style.display = "none";
+      const fn = pendingAction;
+      pendingAction = null;
+      if (typeof fn === "function") await fn();
+    };
+    document.getElementById("btn-cancel-guide").onclick = () => {
+      pendingAction = null;
+      document.getElementById("cam-guide-modal").style.display = "none";
+    };
+
     document.getElementById("btn-copy-id").onclick = () => { navigator.clipboard?.writeText(myId).catch(() => {}); alert(`你的專屬 ID：${myId}`); };
     document.getElementById("tab-random").onclick = () => switchMode("random");
     document.getElementById("tab-friends").onclick = () => switchMode("friends");
@@ -739,8 +846,11 @@
     document.querySelectorAll(".base-btn").forEach(b => b.onclick = () => { document.querySelectorAll(".base-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); ward.base = b.dataset.base; localStorage.setItem(KEYS.ward, JSON.stringify(ward)); refreshUI(); });
     document.querySelectorAll(".time-btn").forEach(b => b.onclick = () => { document.querySelectorAll(".time-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); mins = parseInt(b.dataset.mins, 10); totalSec = mins * 60; remSec = totalSec; });
     document.getElementById("btn-lobby-back").onclick = () => { document.getElementById("lobby-overlay").style.display = "none"; };
-    document.getElementById("btn-lobby-start").onclick = () => startFocusSession();
-    document.getElementById("btn-solo").onclick = () => { membersData = { m1: { friendId: "模擬戰友 #0001", task: "複習國文古文注釋", avatar: { base: "mint", eq: { hair: "h3", acc: "a1" } }, status: "focusing" } }; startFocusSession(); };
+    document.getElementById("btn-lobby-start").onclick = () => openGuideBefore(() => executeStartFocus());
+    document.getElementById("btn-solo").onclick = () => openGuideBefore(() => {
+      membersData = { m1: { friendId: "模擬戰友 #0001", task: "複習國文古文注釋", avatar: { base: "mint", eq: { hair: "h3", acc: "a1" } }, status: "focusing" } };
+      return executeStartFocus();
+    });
     document.getElementById("btn-cancel-match").onclick = async () => {
       if (queueRef) off(queueRef);
       if (pairRef) off(pairRef);
@@ -764,7 +874,7 @@
         if (!roomCode) await createRoom(false);
         else { document.getElementById("lobby-code").textContent = roomCode; renderLobby(); document.getElementById("lobby-overlay").style.display = "flex"; }
       } else {
-        await startRandomMatch(tVal);
+        openGuideBefore(() => executeRandomMatch(tVal));
       }
     };
 
