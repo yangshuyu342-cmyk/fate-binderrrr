@@ -129,7 +129,7 @@
       <ol class="guide-steps">
         <li><strong>設定造型與任務：</strong>挑選喜歡的像素小人（可去商店換裝），輸入今天想完成的任務，並選好 15／25／45 分鐘。</li>
         <li><strong>找戰友一起專注：</strong>可選<strong>「線上隨機配對」</strong>（需選相同時長）或切到<strong>「好友多人共讀」</strong>按「開新房間」取得 6 碼房號讓朋友輸入加入，也能用左上角 ID 加好友邀請。</li>
-        <li><strong>對準人臉開始倒數：</strong>開始前請先將人臉對準鏡頭；若離開鏡頭超過 5 秒、遮擋或切去別的網頁／App，就會違規並重新計時。全程 0 違規完成可拿金幣與連勝！</li>
+        <li><strong>對準人臉開始倒數：</strong>開始前請先將人臉對準鏡頭；若離開鏡頭超過 8 秒、遮擋或切去別的網頁／App，就會違規並重新計時。全程 0 違規完成可拿金幣與連勝！</li>
       </ol>
     </div>
 
@@ -212,12 +212,12 @@
       <div style="font-size:36px; margin-bottom:6px;">🎯</div>
       <div style="font-size:18px; font-weight:800; margin-bottom:6px;">請先將人臉對準鏡頭</div>
       <p style="font-size:12.5px; color:#475569; line-height:1.5;">
-        為了準確判斷是否在座位上，請先調整手機或電腦支架，讓<strong>臉部清楚出現在鏡頭中央</strong>。
+        請先調整手機或電腦支架，讓<strong>臉部在鏡頭前</strong>即可；讀書時可以自然換角度、微調坐姿，不用死盯同一個角度。
       </p>
       <ul class="guide-list">
         <li><strong>對準人臉：</strong>請對著人臉而非天花板、牆壁或空桌；光線盡量充足，避免強烈逆光。</li>
         <li><strong>僅系統看得到：</strong>鏡頭畫面只在<strong>你的裝置本機</strong>做在位偵測，<strong>只有系統看得到，你可以放心</strong>。</li>
-        <li><strong>隱私權保障：</strong>本功能<strong>不會錄影存檔、不會上傳雲端伺服器、也不會傳送影像給其他戰友或第三方</strong>；離開鏡頭超過 5 秒或切換分頁會觸發違規重計時。</li>
+        <li><strong>隱私權保障：</strong>本功能<strong>不會錄影存檔、不會上傳雲端伺服器、也不會傳送影像給其他戰友或第三方</strong>；離開鏡頭超過 8 秒或切換分頁會觸發違規重計時。</li>
       </ul>
       <button type="button" class="start-btn" id="btn-confirm-guide">我已對準人臉，立即開始</button>
       <button type="button" class="sec-btn" id="btn-cancel-guide">先返回調整</button>
@@ -340,7 +340,7 @@
       measurementId: "G-ZN11WPGGMY"
     };
 
-    const KEYS = { streak: "fb_s7", coins: "fb_c7", ward: "fb_w7", id: "fb_id7", friends: "fb_f7" };
+    const KEYS = { streak: "fb_s8", coins: "fb_c8", ward: "fb_w8", id: "fb_id8", friends: "fb_f8" };
     const BASES = {
       sunny: { skin: "#fcd5b5", hair: "#78350f", top: "#fb923c", pants: "#334155", shoes: "#1e293b" },
       night: { skin: "#f5cba7", hair: "#1e1b4b", top: "#6366f1", pants: "#1e293b", shoes: "#0f172a" },
@@ -368,7 +368,7 @@
     let ward = JSON.parse(localStorage.getItem(KEYS.ward) || "null") || { base: "sunny", owned: [], eq: {} };
     let shopCat = "hair", mode = "random", mins = 15, totalSec = 900, remSec = 900, vios = 0;
     let roomCode = null, randRoomId = null, membersData = {}, isRunning = false, soundOn = true;
-    let timerId = null, visionId = null, stream = null, anchorCenterLuma = null, awaySec = 0, lastEvt = 0;
+    let timerId = null, visionId = null, stream = null, awaySec = 0, lastEvt = 0;
     let queueRef = null, pairRef = null, pendingAction = null;
 
     const app = initializeApp(firebaseConfig);
@@ -548,7 +548,7 @@
     function penalty(reason) {
       if (!isRunning) return;
       vios++; streak = 0; localStorage.setItem(KEYS.streak, "0"); refreshUI();
-      remSec = totalSec; awaySec = 0; anchorCenterLuma = null; updateTimer();
+      remSec = totalSec; awaySec = 0; updateTimer();
       document.getElementById("vio-pill").classList.add("bad");
       document.getElementById("vio-pill").textContent = `⚠️ 本輪已違規 ${vios} 次`;
       syncEvent("focusing", `⚠️ ${myId} 離開或遮擋鏡頭已重計時`);
@@ -557,37 +557,33 @@
       setTimeout(() => { wb.style.display = "none"; document.getElementById("user-panel").classList.remove("warn"); document.getElementById("cam-circle").classList.remove("danger"); }, 4000);
     }
 
-    // 結合 YCbCr 膚色區塊比例 + 明暗對比，區分「真人臉部」與「天花板 / 空座椅 / 書架背景」
-    function detectHumanCenter(rgbaData, clen) {
-      const luma = new Float32Array(clen);
+    // 判斷畫面中是否有「人臉 / 在位膚色區塊」：不限制單一角度，只要人在鏡頭前且非天花板/全黑/遮擋就算在位
+    function hasPersonInView(rgbaData, clen) {
       let sumY = 0, skinPixels = 0, minY = 255, maxY = 0;
       for (let p = 0, i = 0; p < clen; p++, i += 4) {
         const r = rgbaData[i], g = rgbaData[i + 1], b = rgbaData[i + 2];
         const y = 0.299 * r + 0.587 * g + 0.114 * b;
         const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
         const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
-        luma[p] = y;
         sumY += y;
         if (y < minY) minY = y;
         if (y > maxY) maxY = y;
-        // 常見室內光線下人臉膚色在 YCbCr 空間的分布範圍
-        if (y > 45 && y < 235 && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173) {
+        if (y > 35 && y < 242 && cb >= 74 && cb <= 132 && cr >= 129 && cr <= 178) {
           skinPixels++;
         }
       }
       const meanY = sumY / clen;
       const skinRatio = skinPixels / clen;
       const contrast = maxY - minY;
-      // 中央區域至少要有 14% 膚色像素且有五官明暗對比，才視為有人臉在鏡頭前
-      const isFaceLike = meanY >= 24 && meanY <= 238 && skinRatio >= 0.14 && contrast >= 32;
-      return { luma, isFaceLike, skinRatio };
+      // 放寬門檻：只要不是全黑/全白/單色天花板，且有足夠膚色區塊即算在位（支援不同角度與坐姿）
+      return meanY >= 16 && meanY <= 245 && skinRatio >= 0.07 && contrast >= 20;
     }
 
     async function startCamAndMonitor() {
       const pill = document.getElementById("cam-pill");
       let faceDetector = null;
       if ("FaceDetector" in window) {
-        try { faceDetector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 2 }); } catch (e) {}
+        try { faceDetector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 }); } catch (e) {}
       }
 
       try {
@@ -598,66 +594,38 @@
 
         const cv = document.getElementById("vision-canvas");
         const cx = cv.getContext("2d", { willReadFrequently: true });
-        // 聚焦在畫面中央區域（臉部最常出現的位置）
-        const x0 = Math.floor(cv.width * 0.28), x1 = Math.floor(cv.width * 0.72);
-        const y0 = Math.floor(cv.height * 0.22), y1 = Math.floor(cv.height * 0.78);
+        // 涵蓋較寬的中央區域（x: 15%~85%, y: 15%~85%），讓轉頭、換角度或微調位置都容易涵蓋到
+        const x0 = Math.floor(cv.width * 0.15), x1 = Math.floor(cv.width * 0.85);
+        const y0 = Math.floor(cv.height * 0.15), y1 = Math.floor(cv.height * 0.85);
         const cw = x1 - x0, ch = y1 - y0, clen = cw * ch;
-
-        anchorCenterLuma = null;
-        let validFaceTicks = 0;
         awaySec = 0;
 
         visionId = setInterval(async () => {
           if (!isRunning || !stream || v.readyState < 2) return;
           cx.drawImage(v, 0, 0, cv.width, cv.height);
           const rgba = cx.getImageData(x0, y0, cw, ch).data;
-          const info = detectHumanCenter(rgba, clen);
+          const skinAndLightOk = hasPersonInView(rgba, clen);
 
-          let hasFace = false;
-          if (faceDetector) {
+          let present = skinAndLightOk;
+          if (!present && faceDetector) {
             try {
               const faces = await faceDetector.detect(v);
-              hasFace = faces.some(f => {
-                const areaRatio = (f.boundingBox.width * f.boundingBox.height) / (v.videoWidth * v.videoHeight || 1);
-                return areaRatio >= 0.025;
+              present = faces.some(f => {
+                const areaRatio = (f.boundingBox.width * f.boundingBox.height) / ((v.videoWidth || 320) * (v.videoHeight || 240));
+                return areaRatio >= 0.015;
               });
-            } catch (e) {
-              hasFace = info.isFaceLike;
-            }
-          } else {
-            hasFace = info.isFaceLike;
+            } catch (e) {}
           }
 
-          // 若已建立「人在位」的基準畫面，還要檢查人是不是突然離開位置（中央畫面大幅改變）
-          if (hasFace && anchorCenterLuma) {
-            let diff = 0;
-            for (let p = 0; p < clen; p++) diff += Math.abs(info.luma[p] - anchorCenterLuma[p]);
-            const avgDiff = diff / clen;
-            // 即使背景有木紋色，人離開時畫面變化也會超過 34
-            if (avgDiff > 34) {
-              hasFace = false;
-            }
-          }
-
-          if (hasFace) {
-            validFaceTicks++;
+          if (present) {
             awaySec = 0;
-            // 連續 2 秒確認人臉在位後才鎖定基準，且緩慢更新以適應自然光線微調
-            if (validFaceTicks === 2) {
-              anchorCenterLuma = info.luma;
-            } else if (validFaceTicks > 2 && anchorCenterLuma) {
-              for (let p = 0; p < clen; p++) {
-                anchorCenterLuma[p] = anchorCenterLuma[p] * 0.85 + info.luma[p] * 0.15;
-              }
-            }
             pill.classList.remove("bad");
-            pill.textContent = "📷 人臉在位偵測：人在鏡頭前（僅本機運算）";
+            pill.textContent = "📷 人臉在位偵測：人在鏡頭前（支援多角度，僅本機運算）";
           } else {
             awaySec++;
-            validFaceTicks = 0;
             pill.classList.add("bad");
-            pill.textContent = `⚠️ 未偵測到人臉或已離開（${awaySec}s/5s）`;
-            if (awaySec >= 5) {
+            pill.textContent = `⚠️ 偵測不到人臉或已離開鏡頭（${awaySec}s/8s）`;
+            if (awaySec >= 8) {
               penalty("未偵測到人臉或已離開鏡頭");
             }
           }
