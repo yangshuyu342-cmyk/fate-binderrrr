@@ -338,7 +338,7 @@
       measurementId: "G-ZN11WPGGMY"
     };
 
-    const KEYS = { streak: "fb_s10", coins: "fb_c10", ward: "fb_w10", id: "fb_id10", friends: "fb_f10" };
+    const KEYS = { streak: "fb_s11", coins: "fb_c11", ward: "fb_w11", id: "fb_id11", friends: "fb_f11" };
     const BASES = {
       sunny: { skin: "#fcd5b5", hair: "#78350f", top: "#fb923c", pants: "#334155", shoes: "#1e293b" },
       night: { skin: "#f5cba7", hair: "#1e1b4b", top: "#6366f1", pants: "#1e293b", shoes: "#0f172a" },
@@ -429,6 +429,12 @@
       });
     }
 
+    function getActiveMyKey() {
+      if (roomCode) return myId;
+      if (randRoomId) return myUid;
+      return "self";
+    }
+
     function watchRoomMembers(path, myKey) {
       const mRef = ref(db, path);
       off(mRef);
@@ -497,7 +503,7 @@
       });
     }
 
-    function renderMembers(myKey = (roomCode ? myId : myUid)) {
+    function renderMembers(myKey = getActiveMyKey()) {
       const grid = document.getElementById("members-grid");
       const all = Object.entries(membersData || {});
       const others = all.filter(([k]) => k !== myKey).map(([, v]) => v).filter(Boolean);
@@ -543,16 +549,59 @@
       document.getElementById("timer-display").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
+    function startCountdownLoop() {
+      if (timerId) clearInterval(timerId);
+      updateTimer();
+      timerId = setInterval(() => {
+        if (!isRunning) return;
+        remSec--;
+        if (remSec < 0) remSec = 0;
+        updateTimer();
+        if (remSec <= 0) {
+          isRunning = false;
+          clearInterval(timerId);
+          clearInterval(visionId);
+          if (stream) stream.getTracks().forEach(t => t.stop());
+          const tName = document.getElementById("display-task").textContent;
+          if (vios === 0) {
+            streak++; coins += 30;
+            localStorage.setItem(KEYS.streak, String(streak)); localStorage.setItem(KEYS.coins, String(coins));
+            syncEvent("completed", `🎉 ${myId} 已全程無違規完成！`);
+            document.getElementById("modal-icon").textContent = "🙌";
+            document.getElementById("modal-title").textContent = "系統判定完成！";
+            document.getElementById("modal-desc").textContent = `「${tName}」全程 0 違規完成，獲得 +30 金幣（連勝 ${streak} 局）！`;
+          } else {
+            document.getElementById("modal-icon").textContent = "⚠️";
+            document.getElementById("modal-title").textContent = "本輪有違規紀錄";
+            document.getElementById("modal-desc").textContent = `共有 ${vios} 次違規，下次挑戰全程 0 違規即可領取完整獎勵！`;
+          }
+          document.getElementById("result-modal").style.display = "flex";
+        }
+      }, 1000);
+    }
+
     function penalty(reason) {
       if (!isRunning) return;
-      vios++; streak = 0; localStorage.setItem(KEYS.streak, "0"); refreshUI();
-      remSec = totalSec; awaySec = 0; updateTimer();
+      vios++;
+      streak = 0;
+      localStorage.setItem(KEYS.streak, "0");
+      refreshUI();
+      remSec = totalSec;
+      awaySec = 0;
+      startCountdownLoop();
       document.getElementById("vio-pill").classList.add("bad");
       document.getElementById("vio-pill").textContent = `⚠️ 本輪已違規 ${vios} 次`;
       syncEvent("focusing", `⚠️ ${myId} 離開鏡頭或切走畫面已重計時`);
-      const wb = document.getElementById("warn-banner"); wb.textContent = `🔔 ${reason}！已重新計時（第 ${vios} 次違規）`; wb.style.display = "block";
-      document.getElementById("user-panel").classList.add("warn"); document.getElementById("cam-circle").classList.add("danger");
-      setTimeout(() => { wb.style.display = "none"; document.getElementById("user-panel").classList.remove("warn"); document.getElementById("cam-circle").classList.remove("danger"); }, 4000);
+      const wb = document.getElementById("warn-banner");
+      wb.textContent = `🔔 ${reason}！已重新計時（第 ${vios} 次違規）`;
+      wb.style.display = "block";
+      document.getElementById("user-panel").classList.add("warn");
+      document.getElementById("cam-circle").classList.add("danger");
+      setTimeout(() => {
+        wb.style.display = "none";
+        document.getElementById("user-panel").classList.remove("warn");
+        document.getElementById("cam-circle").classList.remove("danger");
+      }, 4000);
     }
 
     async function getMediaPipeFaceDetector() {
@@ -570,6 +619,8 @@
     }
 
     async function startCamAndMonitor() {
+      if (visionId) clearInterval(visionId);
+      if (stream) stream.getTracks().forEach(t => t.stop());
       const pill = document.getElementById("cam-pill");
       let nativeDetector = null;
       if ("FaceDetector" in window) {
@@ -629,47 +680,44 @@
       }
     }
 
-    async function executeStartFocus() {
+    function applySessionSetup(taskText) {
+      const cleanTask = (taskText || document.getElementById("task-input").value || "專注讀書").trim();
+      totalSec = mins * 60;
+      remSec = totalSec;
+      vios = 0;
+      awaySec = 0;
+      document.getElementById("display-task").textContent = cleanTask;
+      document.getElementById("vio-pill").classList.remove("bad");
+      document.getElementById("vio-pill").textContent = "✅ 違規次數：0 次";
+      refreshUI();
+      updateTimer();
+      return cleanTask;
+    }
+
+    async function executeStartFocus(customTask) {
+      applySessionSetup(customTask);
       document.getElementById("setup-screen").style.display = "none";
       document.getElementById("lobby-overlay").style.display = "none";
       document.getElementById("matching-overlay").style.display = "none";
       document.getElementById("focus-screen").style.display = "grid";
       document.getElementById("my-focus-tag").textContent = `你 ${myId}（專注中）`;
-      renderMembers(); updateTimer(); isRunning = true;
+      renderMembers(getActiveMyKey());
+      isRunning = true;
       syncEvent("focusing", `🟢 ${myId} 開始專注倒數`);
       await startCamAndMonitor();
-
-      timerId = setInterval(() => {
-        if (!isRunning) return;
-        remSec--; updateTimer();
-        if (remSec <= 0) {
-          isRunning = false; clearInterval(timerId); clearInterval(visionId); if (stream) stream.getTracks().forEach(t => t.stop());
-          const tName = document.getElementById("display-task").textContent;
-          if (vios === 0) {
-            streak++; coins += 30;
-            localStorage.setItem(KEYS.streak, String(streak)); localStorage.setItem(KEYS.coins, String(coins));
-            syncEvent("completed", `🎉 ${myId} 已全程無違規完成！`);
-            document.getElementById("modal-icon").textContent = "🙌";
-            document.getElementById("modal-title").textContent = "系統判定完成！";
-            document.getElementById("modal-desc").textContent = `「${tName}」全程 0 違規完成，獲得 +30 金幣（連勝 ${streak} 局）！`;
-          } else {
-            document.getElementById("modal-icon").textContent = "⚠️";
-            document.getElementById("modal-title").textContent = "本輪有違規紀錄";
-            document.getElementById("modal-desc").textContent = `共有 ${vios} 次違規，下次挑戰全程 0 違規即可領取完整獎勵！`;
-          }
-          document.getElementById("result-modal").style.display = "flex";
-        }
-      }, 1000);
+      startCountdownLoop();
     }
 
     async function executeRandomMatch(tVal) {
+      const cleanTask = applySessionSetup(tVal);
       document.getElementById("setup-screen").style.display = "none";
       document.getElementById("matching-overlay").style.display = "flex";
       document.getElementById("match-title").textContent = `正在尋找 ${mins} 分鐘同頻的線上戰友...`;
+      document.getElementById("focus-room-tag").textContent = `線上隨機配對（${mins} 分鐘）`;
 
       const myQRef = ref(db, `queue/${mins}/${myUid}`);
       const myPairRef = ref(db, `pairs/${myUid}`);
-      await set(myQRef, { uid: myUid, friendId: myId, task: tVal, avatar: ward, ts: Date.now() });
+      await set(myQRef, { uid: myUid, friendId: myId, task: cleanTask, avatar: ward, ts: Date.now() });
       onDisconnect(myQRef).remove();
       onDisconnect(myPairRef).remove();
 
@@ -681,7 +729,7 @@
         randRoomId = pData.roomId;
         await remove(myQRef).catch(() => {});
         watchRoomMembers(`random_rooms/${randRoomId}/members`, myUid);
-        await executeStartFocus();
+        await executeStartFocus(cleanTask);
       });
 
       queueRef = ref(db, `queue/${mins}`);
@@ -694,7 +742,7 @@
           if (myUid < otherUid) {
             const pairId = `pair_${myUid}_${otherUid}`;
             const mObj = {
-              [myUid]: { friendId: myId, task: tVal, avatar: ward, status: "focusing", eventText: "", eventTs: 0 },
+              [myUid]: { friendId: myId, task: cleanTask, avatar: ward, status: "focusing", eventText: "", eventTs: 0 },
               [otherUid]: { friendId: info.friendId || "線上戰友", task: info.task || "專注讀書", avatar: info.avatar || { base: "night", eq: {} }, status: "focusing", eventText: "", eventTs: 0 }
             };
             await set(ref(db, `random_rooms/${pairId}`), { members: mObj });
@@ -813,10 +861,13 @@
     document.getElementById("btn-close-shop").onclick = () => { document.getElementById("shop-modal").style.display = "none"; };
     document.querySelectorAll(".cat-tab").forEach(t => t.onclick = () => { document.querySelectorAll(".cat-tab").forEach(x => x.classList.remove("active")); t.classList.add("active"); shopCat = t.dataset.cat; renderShop(); });
     document.querySelectorAll(".base-btn").forEach(b => b.onclick = () => { document.querySelectorAll(".base-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); ward.base = b.dataset.base; localStorage.setItem(KEYS.ward, JSON.stringify(ward)); refreshUI(); });
-    document.querySelectorAll(".time-btn").forEach(b => b.onclick = () => { document.querySelectorAll(".time-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); mins = parseInt(b.dataset.mins, 10); totalSec = mins * 60; remSec = totalSec; });
+    document.querySelectorAll(".time-btn").forEach(b => b.onclick = () => { document.querySelectorAll(".time-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); mins = parseInt(b.dataset.mins, 10); totalSec = mins * 60; remSec = totalSec; updateTimer(); });
     document.getElementById("btn-lobby-back").onclick = () => { document.getElementById("lobby-overlay").style.display = "none"; };
     document.getElementById("btn-lobby-start").onclick = () => openGuideBefore(() => executeStartFocus());
     document.getElementById("btn-solo").onclick = () => openGuideBefore(() => {
+      roomCode = null;
+      randRoomId = null;
+      document.getElementById("focus-room-tag").textContent = `單人專注模擬（${mins} 分鐘）`;
       membersData = { m1: { friendId: "模擬戰友 #0001", task: "複習國文古文注釋", avatar: { base: "mint", eq: { hair: "h3", acc: "a1" } }, status: "focusing" } };
       return executeStartFocus();
     });
@@ -837,8 +888,7 @@
     document.getElementById("btn-start").onclick = async () => {
       const tVal = document.getElementById("task-input").value.trim();
       if (!tVal) { alert("請先輸入任務內容！"); return; }
-      document.getElementById("display-task").textContent = tVal;
-      totalSec = mins * 60; remSec = totalSec; vios = 0;
+      applySessionSetup(tVal);
       if (mode === "friends") {
         if (!roomCode) await createRoom(false);
         else { document.getElementById("lobby-code").textContent = roomCode; renderLobby(); document.getElementById("lobby-overlay").style.display = "flex"; }
@@ -847,7 +897,7 @@
       }
     };
 
-    refreshUI(); renderFriends();
+    refreshUI(); renderFriends(); updateTimer();
   </script>
 </body>
 </html>
